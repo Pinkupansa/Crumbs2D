@@ -53,6 +53,11 @@ public:
     void SetFrictionCoefficient(float frictionCoefficient) const;
     const ColliderGeometry& GetGeometry() const;
     void SetIsTrigger(bool trigger) const;
+    bool GetIsTrigger() const;
+
+    void SetBounciness(float bounciness) const;
+    float GetBounciness() const;
+
     bool operator==(const Collider&) const = default;
 };
 

@@ -72,4 +72,8 @@ const ColliderGeometry& Collider::GetGeometry() const { return Value(&ColliderCo
 
 void Collider::SetIsTrigger(bool trigger) const
 { m_World->SetColliderValue<&ColliderColumns::IsTrigger>({m_Handle, m_Generation}, trigger); }
+bool Collider::GetIsTrigger() const { return Value(&ColliderColumns::IsTrigger); }
+void Collider::SetBounciness(float bounciness) const
+{ m_World->SetColliderValue<&ColliderColumns::Bounciness>({m_Handle, m_Generation}, bounciness); }
+float Collider::GetBounciness() const { return Value(&ColliderColumns::Bounciness); }
 } // namespace Crumbs2D

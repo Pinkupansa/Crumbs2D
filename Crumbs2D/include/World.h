@@ -1,17 +1,22 @@
 #pragma once
 #include "glm/vec2.hpp"
-#include <cstdint>
 #include "Body.h"
 #include "Collider.h"
 #include "Core.h"
+#include "EventReporter.h"
+#include "WorldEvents.h"
 #include <vector>
 #include <functional>
+#include <optional>
+#include <cstdint>
 namespace Crumbs2D
 {
 struct BodyStorage;
 struct ColliderStorage;
 struct Id;
 struct ColliderColumns;
+struct RaycastInfo;
+class Ray;
 template <typename TColumns> class RowView;
 class BroadPhase;
 class NarrowPhase;
@@ -59,6 +64,7 @@ private:
     Scope<BroadPhase> m_BroadPhase;
     Scope<NarrowPhase> m_NarrowPhase;
     Scope<ContactSolver> m_ContactSolver;
+    Scope<EventReporter> m_EventReporter;
     SolverSettings m_SolverSettings;
 
     std::vector<Id> m_DirtyBodies;
@@ -67,6 +73,8 @@ private:
     std::vector<Id> m_PendingColliders;
     std::vector<Id> m_BodiesToDestroy;
     std::vector<Id> m_CollidersToDestroy;
+
+    WorldEvents m_Events;
 
 private:
     friend class Body;
@@ -93,7 +101,10 @@ private:
     void SynchronizeColliders();
     void RefreshColliderPlacement(RowView<ColliderColumns> collider);
     void RecalculateMassData(Id body);
+    void ConvertEvents();
+    Collider MakeCollider(Id id) { return Collider(id.Handle, id.Generation, this); }
     template <typename F> void ForEachColliderOf(Id body, F&& f) const;
+    template <typename F> void ForEachRayHit(const Ray& ray, F&& f);
 
 public:
     Crumbs2D::PhysicsSettings PhysicsSettings;
@@ -110,5 +121,13 @@ public:
     void ForEachBroadPhaseNode(const std::function<void(const AABB&, uint16_t height, bool isLeaf)>& f) const;
     bool ValidateBroadPhase() const;
     std::vector<ContactInfo> GetContacts() const;
+
+    const WorldEvents& GetEvents() { return m_Events; }
+
+    // Ray casts ignore triggers and colliders that are pending or being destroyed. A ray starting inside a
+    // collider does not hit it.
+    std::optional<RaycastInfo> Raycast(const Ray& ray);
+    // Every hit, sorted by distance along the ray.
+    std::vector<RaycastInfo> RaycastAll(const Ray& ray);
 };
 } // namespace Crumbs2D

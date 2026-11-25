@@ -2,11 +2,15 @@
 #include "AABB.h"
 #include <cstdint>
 #include <vector>
+#include <array>
+#include <cassert>
 
 namespace Crumbs2D
 {
 inline constexpr uint32_t NULL_NODE = UINT32_MAX;
 inline constexpr uint16_t FREE_NODE_HEIGHT = UINT16_MAX;
+// DFS stack depth needed is at most tree height + 1.
+inline constexpr uint32_t TREE_STACK_SIZE = 1024;
 
 struct NodeChildren
 {
@@ -39,8 +43,6 @@ private:
     uint32_t m_RootIndex = NULL_NODE;
     float m_Margin;
 
-    std::vector<uint32_t> m_NodeStack;
-
 private:
     uint32_t AllocateNode();
     void FreeNode(uint32_t index);
@@ -69,7 +71,8 @@ public:
     bool IsValidProxy(uint32_t leaf) const
     { return leaf < m_NodePool.size() && m_NodePool[leaf].IsLeaf && m_NodePool[leaf].Height != FREE_NODE_HEIGHT; }
 
-    template <typename F> void Query(const AABB& query, F&& callback);
+    template <typename F> void Query(const AABB& query, F&& callback) const;
+    template <typename F> void Query(const Ray& ray, F&& callback) const;
 
     template <typename F> void ForEachNode(F&& f) const
     {
@@ -82,16 +85,16 @@ public:
     }
 };
 
-template <typename F> inline void DynamicTree::Query(const AABB& query, F&& callback)
+template <typename F> inline void DynamicTree::Query(const AABB& query, F&& callback) const
 {
-    m_NodeStack.clear();
     if (m_RootIndex == NULL_NODE)
         return;
-    m_NodeStack.push_back(m_RootIndex);
-    while (!m_NodeStack.empty())
+    std::array<uint32_t, TREE_STACK_SIZE> nodeStack;
+    uint32_t count = 0;
+    nodeStack[count++] = m_RootIndex;
+    while (count > 0)
     {
-        uint32_t currentID = m_NodeStack.back();
-        m_NodeStack.pop_back();
+        uint32_t currentID = nodeStack[--count];
         const TreeNode& currentNode = m_NodePool[currentID];
         if (AABB::TestOverlap(currentNode.Bound, query))
         {
@@ -101,8 +104,38 @@ template <typename F> inline void DynamicTree::Query(const AABB& query, F&& call
             }
             else
             {
-                m_NodeStack.push_back(currentNode.Children.Child1);
-                m_NodeStack.push_back(currentNode.Children.Child2);
+                assert(count < TREE_STACK_SIZE);
+                nodeStack[count++] = currentNode.Children.Child1;
+                assert(count < TREE_STACK_SIZE);
+                nodeStack[count++] = currentNode.Children.Child2;
+            }
+        }
+    }
+}
+
+template <typename F> inline void DynamicTree::Query(const Ray& ray, F&& callback) const
+{
+    if (m_RootIndex == NULL_NODE)
+        return;
+    std::array<uint32_t, TREE_STACK_SIZE> nodeStack;
+    uint32_t count = 0;
+    nodeStack[count++] = m_RootIndex;
+    while (count > 0)
+    {
+        uint32_t currentID = nodeStack[--count];
+        const TreeNode& currentNode = m_NodePool[currentID];
+        if (AABB::TestRay(ray, currentNode.Bound))
+        {
+            if (currentNode.IsLeaf)
+            {
+                callback(currentNode.UserId);
+            }
+            else
+            {
+                assert(count < TREE_STACK_SIZE);
+                nodeStack[count++] = currentNode.Children.Child1;
+                assert(count < TREE_STACK_SIZE);
+                nodeStack[count++] = currentNode.Children.Child2;
             }
         }
     }

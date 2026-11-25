@@ -4,12 +4,14 @@
 #include "Integrator.h"
 #include "BroadPhase.h"
 #include "NarrowPhase.h"
+#include "Raycast.h"
 #include "ContactSolver.h"
 #include "CrumbsMath.h"
 #include "Profiler.h"
 
 #include <glm/geometric.hpp>
 
+#include <algorithm>
 #include <cassert>
 #include <utility>
 
@@ -20,7 +22,7 @@ World::World(const SolverSettings& solverSettings)
     : m_Bodies(CreateScope<BodyStorage>()), m_Colliders(CreateScope<ColliderStorage>()),
       m_BroadPhase(CreateScope<BroadPhase>()), m_NarrowPhase(CreateScope<NarrowPhase>()),
       m_ContactSolver(CreateScope<ContactSolver>(solverSettings.Iterations, solverSettings.Beta, solverSettings.Slop)),
-      m_SolverSettings(solverSettings)
+      m_EventReporter(CreateScope<EventReporter>()), m_SolverSettings(solverSettings)
 { assert(m_SolverSettings.DeltaTime > 0.0f && "DeltaTime must be positive"); }
 
 World::~World() = default;
@@ -321,6 +323,36 @@ void World::Step()
 
     const std::vector<ColliderPair>& pairs = m_BroadPhase->FindPairs(*m_Bodies, *m_Colliders);
     m_NarrowPhase->FindContacts(*m_Colliders, pairs);
+
+    m_EventReporter->RecordNewEvents(*m_Colliders, m_NarrowPhase->GetContacts());
+    ConvertEvents();
+}
+
+void World::ConvertEvents()
+{
+    m_Events.ContactBegin.clear();
+    m_Events.ContactEnd.clear();
+    m_Events.TriggerBegin.clear();
+    m_Events.TriggerEnd.clear();
+
+    for (const ContactBeginEvent& event : m_EventReporter->GetContactBeginEvents())
+    {
+        glm::vec2 point = {0.0f, 0.0f};
+        for (uint32_t i = 0; i < event.PointCount; i++)
+            point += event.Points[i];
+        point /= static_cast<float>(event.PointCount);
+
+        m_Events.ContactBegin.push_back({MakeCollider(event.First), MakeCollider(event.Second), event.Normal, point});
+    }
+
+    for (const ContactEndEvent& event : m_EventReporter->GetContactEndEvents())
+        m_Events.ContactEnd.push_back({MakeCollider(event.First), MakeCollider(event.Second)});
+
+    for (const TriggerBeginEvent& event : m_EventReporter->GetTriggerBeginEvents())
+        m_Events.TriggerBegin.push_back({MakeCollider(event.First), MakeCollider(event.Second)});
+
+    for (const TriggerEndEvent& event : m_EventReporter->GetTriggerEndEvents())
+        m_Events.TriggerEnd.push_back({MakeCollider(event.First), MakeCollider(event.Second)});
 }
 
 Body World::CreateBody()
@@ -380,4 +412,53 @@ std::vector<ContactInfo> World::GetContacts() const
     }
     return result;
 }
+
+template <typename F> void World::ForEachRayHit(const Ray& ray, F&& f)
+{
+    EnsureSynchronized();
+    m_BroadPhase->GetTree().Query(ray, [&](uint32_t colliderHandle) {
+        const Id id = m_Colliders->IdOfHandle(colliderHandle);
+        const auto collider = std::as_const(*m_Colliders).Row(id);
+        if (collider[&ColliderColumns::State] != LifeState::Active || collider[&ColliderColumns::IsTrigger])
+            return;
+        const std::optional<RayHit> hit = ColliderGeometry::TestRay(
+            collider[&ColliderColumns::Geometry], collider[&ColliderColumns::WorldTransform], ray
+        );
+        if (hit)
+            f(id, *hit);
+    });
+}
+
+// Ties are broken by handle so the result does not depend on the tree layout.
+static bool IsCloser(const RayHit& a, Id idA, const RayHit& b, Id idB)
+{ return a.Distance < b.Distance || (a.Distance == b.Distance && idA.Handle < idB.Handle); }
+
+std::optional<RaycastInfo> World::Raycast(const Ray& ray)
+{
+    std::optional<std::pair<Id, RayHit>> closest;
+    ForEachRayHit(ray, [&](Id id, const RayHit& hit) {
+        if (!closest || IsCloser(hit, id, closest->second, closest->first))
+            closest = {id, hit};
+    });
+    if (!closest)
+        return std::nullopt;
+    const auto& [id, hit] = *closest;
+    return RaycastInfo{MakeCollider(id), hit.Point, hit.Normal, hit.Distance};
+}
+
+std::vector<RaycastInfo> World::RaycastAll(const Ray& ray)
+{
+    std::vector<std::pair<Id, RayHit>> hits;
+    ForEachRayHit(ray, [&](Id id, const RayHit& hit) { hits.emplace_back(id, hit); });
+    std::sort(hits.begin(), hits.end(), [](const auto& a, const auto& b) {
+        return IsCloser(a.second, a.first, b.second, b.first);
+    });
+
+    std::vector<RaycastInfo> result;
+    result.reserve(hits.size());
+    for (const auto& [id, hit] : hits)
+        result.push_back({MakeCollider(id), hit.Point, hit.Normal, hit.Distance});
+    return result;
+}
+
 } // namespace Crumbs2D

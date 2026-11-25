@@ -4,6 +4,7 @@
 #include "BroadPhaseScene.h"
 #include "StressScene.h"
 #include "ContactScene.h"
+#include "ContactEventScene.h"
 #include "Crumbs2D.h"
 #include "SolverScene.h"
 

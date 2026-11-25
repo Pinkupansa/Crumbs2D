@@ -27,7 +27,7 @@ struct ColliderColumns
 
     // Derived data
     Column<Transform> WorldTransform{{}, Transform{}};
-    Column<Crumbs2D::AABB> AABB{{}, {{0.0f, 0.0f}, {1.0f, 1.0f}}};
+    Column<AABB> AABB{{}, {{0.0f, 0.0f}, {1.0f, 1.0f}}};
     Column<uint32_t> Proxy{{}, UINT32_MAX};
 
     // Lifecycle

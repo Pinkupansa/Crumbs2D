@@ -1,7 +1,13 @@
 #pragma once
 #include <cstdint>
 #include <glm/vec2.hpp>
+#include <glm/geometric.hpp>
 #include <cassert>
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <optional>
+#include "Constants.h"
 #include "CrumbsMath.h"
 #include "AABB.h"
 #include "Transform.h"
@@ -123,6 +129,77 @@ public:
                 assert(false);
                 return AABB({0, 0}, {0, 0});
         }
+    }
+
+    // First point where the ray enters the shape. A ray starting inside the shape does not hit it.
+    static std::optional<RayHit>
+    TestRay(const ColliderGeometry& geometry, const Transform& worldTransform, const Ray& ray)
+    {
+        const float c = std::cos(worldTransform.Rotation);
+        const float s = std::sin(worldTransform.Rotation);
+        const glm::vec2 toOrigin = ray.GetOrigin() - worldTransform.Position;
+        const glm::vec2 worldDirection = ray.GetDirection();
+        const glm::vec2 origin = {c * toOrigin.x + s * toOrigin.y, -s * toOrigin.x + c * toOrigin.y};
+        const glm::vec2 d = {c * worldDirection.x + s * worldDirection.y, -s * worldDirection.x + c * worldDirection.y};
+
+        float distance = 0.0f;
+        glm::vec2 normal = {0.0f, 0.0f};
+        switch (geometry.GetType())
+        {
+            case ShapeType::Box: {
+                const glm::vec2 h = geometry.AsBox().HalfExtents;
+                float enter = -std::numeric_limits<float>::max();
+                float exit = std::numeric_limits<float>::max();
+                int enterAxis = 0;
+                for (int axis = 0; axis < 2; axis++)
+                {
+                    if (std::abs(d[axis]) < EPSILON)
+                    {
+                        if (std::abs(origin[axis]) > h[axis])
+                            return std::nullopt;
+                        continue;
+                    }
+                    const float sign = d[axis] > 0.0f ? 1.0f : -1.0f;
+                    const float nearFace = (-sign * h[axis] - origin[axis]) / d[axis];
+                    const float farFace = (sign * h[axis] - origin[axis]) / d[axis];
+                    if (nearFace > enter)
+                    {
+                        enter = nearFace;
+                        enterAxis = axis;
+                    }
+                    exit = std::min(exit, farFace);
+                }
+                if (enter < 0.0f || enter > exit || enter > ray.GetLength())
+                    return std::nullopt;
+                distance = enter;
+                normal[enterAxis] = d[enterAxis] > 0.0f ? -1.0f : 1.0f;
+                break;
+            }
+            case ShapeType::Circle: {
+                const float radius = geometry.AsCircle().Radius;
+                if (glm::dot(origin, origin) < radius * radius)
+                    return std::nullopt;
+                const float closestDistance = -glm::dot(origin, d);
+                const glm::vec2 closestPoint = origin + closestDistance * d;
+                const float halfChordSquared = radius * radius - glm::dot(closestPoint, closestPoint);
+                if (halfChordSquared < 0.0f)
+                    return std::nullopt;
+                distance = closestDistance - std::sqrt(halfChordSquared);
+                if (distance < 0.0f || distance > ray.GetLength())
+                    return std::nullopt;
+                normal = (origin + distance * d) / radius;
+                break;
+            }
+            default:
+                assert(false);
+                return std::nullopt;
+        }
+
+        return RayHit{
+            distance,
+            ray.GetOrigin() + distance * worldDirection,
+            {c * normal.x - s * normal.y, s * normal.x + c * normal.y}
+        };
     }
 };
 } // namespace Crumbs2D

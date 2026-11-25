@@ -1,7 +1,6 @@
 #pragma once
 #include "CrumbsMath.h"
 #include <glm/vec2.hpp>
-
 namespace Crumbs2D
 {
 struct Transform
