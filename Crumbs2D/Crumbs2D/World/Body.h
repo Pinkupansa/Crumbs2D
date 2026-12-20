@@ -58,6 +58,9 @@ public:
 public:
     Body() = default;
     bool IsValid() const;
+    // Opaque value for storage outside Crumbs2D, turned back into a body by World::GetBody. Never 0 for a body
+    // made by a world, and still meaningful after the body is destroyed.
+    uint64_t GetId() const;
 
     void SetPosition(glm::vec2 position) const;
     glm::vec2 GetPosition() const;

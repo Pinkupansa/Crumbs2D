@@ -113,6 +113,9 @@ public:
     void Step();
     Body CreateBody();
     void DeleteBody(const Body& body);
+    // Inverse of Body::GetId and Collider::GetId. The result may be invalid: check IsValid() before using it.
+    Body GetBody(uint64_t id);
+    Collider GetCollider(uint64_t id);
     const SolverSettings& GetSolverSettings() const { return m_SolverSettings; }
 
     bool ValidateInvariants() const;

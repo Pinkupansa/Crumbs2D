@@ -159,7 +159,7 @@ void ContactEventScene::ProcessEvents()
     for (const Crumbs2D::WorldTriggerBeginEvent& event : events.TriggerBegin)
     {
         ++m_TriggerBeginCount;
-        applyTrigger(event.First, event.Second, +1);
+        applyTrigger(event.Trigger, event.Visitor, +1);
         if (m_LogTriggers)
         {
             std::snprintf(
@@ -167,8 +167,8 @@ void ContactEventScene::ProcessEvents()
                 sizeof(line),
                 "[%llu] trigger enter  %s / %s",
                 static_cast<unsigned long long>(m_StepIndex),
-                NameOf(event.First),
-                NameOf(event.Second)
+                NameOf(event.Trigger),
+                NameOf(event.Visitor)
             );
             Log(line);
         }
@@ -177,7 +177,7 @@ void ContactEventScene::ProcessEvents()
     for (const Crumbs2D::WorldTriggerEndEvent& event : events.TriggerEnd)
     {
         ++m_TriggerEndCount;
-        applyTrigger(event.First, event.Second, -1);
+        applyTrigger(event.Trigger, event.Visitor, -1);
         if (m_LogTriggers)
         {
             std::snprintf(
@@ -185,8 +185,8 @@ void ContactEventScene::ProcessEvents()
                 sizeof(line),
                 "[%llu] trigger exit   %s / %s",
                 static_cast<unsigned long long>(m_StepIndex),
-                NameOf(event.First),
-                NameOf(event.Second)
+                NameOf(event.Trigger),
+                NameOf(event.Visitor)
             );
             Log(line);
         }

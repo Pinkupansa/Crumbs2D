@@ -34,6 +34,20 @@ World& World::operator=(World&&) noexcept = default;
 
 Collider World::MakeCollider(Id id) { return Collider(id.Handle, id.Generation, this); }
 
+Body World::GetBody(uint64_t id)
+{
+    if (id == 0)
+        return {};
+    return Body(static_cast<uint32_t>(id) - 1, static_cast<uint32_t>(id >> 32), this);
+}
+
+Collider World::GetCollider(uint64_t id)
+{
+    if (id == 0)
+        return {};
+    return Collider(static_cast<uint32_t>(id) - 1, static_cast<uint32_t>(id >> 32), this);
+}
+
 bool World::IsValid(const Body& body) const
 {
     const Id id = {body.m_Handle, body.m_Generation};
@@ -354,10 +368,10 @@ void World::ConvertEvents()
         m_Events.ContactEnd.push_back({MakeCollider(event.First), MakeCollider(event.Second)});
 
     for (const TriggerBeginEvent& event : m_EventReporter->GetTriggerBeginEvents())
-        m_Events.TriggerBegin.push_back({MakeCollider(event.First), MakeCollider(event.Second)});
+        m_Events.TriggerBegin.push_back({MakeCollider(event.Trigger), MakeCollider(event.Visitor)});
 
     for (const TriggerEndEvent& event : m_EventReporter->GetTriggerEndEvents())
-        m_Events.TriggerEnd.push_back({MakeCollider(event.First), MakeCollider(event.Second)});
+        m_Events.TriggerEnd.push_back({MakeCollider(event.Trigger), MakeCollider(event.Visitor)});
 }
 
 Body World::CreateBody()

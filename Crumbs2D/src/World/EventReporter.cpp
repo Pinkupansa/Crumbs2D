@@ -29,20 +29,24 @@ void EventReporter::RecordNewEvents(const ColliderStorage& colliderStorage, cons
     for (const Contact& contact : contacts)
     {
 
-        const bool isTrigger = colliderStorage.Get(contact.Colliders.First(), &ColliderColumns::IsTrigger) ||
-                               colliderStorage.Get(contact.Colliders.Second(), &ColliderColumns::IsTrigger);
+        const bool firstIsTrigger = colliderStorage.Get(contact.Colliders.First(), &ColliderColumns::IsTrigger);
+        const bool isTrigger =
+            firstIsTrigger || colliderStorage.Get(contact.Colliders.Second(), &ColliderColumns::IsTrigger);
         if (isTrigger && !IsPenetration(contact))
             continue;
 
         const uint64_t key = contact.Colliders.MakePairKey();
-        currentRecords.push_back({contact.Colliders, isTrigger});
+        currentRecords.push_back({contact.Colliders, isTrigger, firstIsTrigger});
         currentKeys.insert(key);
 
         if (oldKeys.contains(key))
             continue;
 
         if (isTrigger)
-            m_TriggerBeginEvents.push_back({contact.Colliders.First(), contact.Colliders.Second()});
+            m_TriggerBeginEvents.push_back(
+                firstIsTrigger ? TriggerBeginEvent{contact.Colliders.First(), contact.Colliders.Second()}
+                               : TriggerBeginEvent{contact.Colliders.Second(), contact.Colliders.First()}
+            );
         else
         {
             ContactBeginEvent event;
@@ -62,7 +66,10 @@ void EventReporter::RecordNewEvents(const ColliderStorage& colliderStorage, cons
             continue;
 
         if (record.IsTrigger)
-            m_TriggerEndEvents.push_back({record.Colliders.First(), record.Colliders.Second()});
+            m_TriggerEndEvents.push_back(
+                record.FirstIsTrigger ? TriggerEndEvent{record.Colliders.First(), record.Colliders.Second()}
+                                      : TriggerEndEvent{record.Colliders.Second(), record.Colliders.First()}
+            );
         else
             m_ContactEndEvents.push_back({record.Colliders.First(), record.Colliders.Second()});
     }

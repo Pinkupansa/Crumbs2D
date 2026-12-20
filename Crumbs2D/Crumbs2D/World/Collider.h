@@ -34,6 +34,9 @@ private:
 public:
     Collider() = default;
     bool IsValid() const;
+    // Opaque value for storage outside Crumbs2D, turned back into a collider by World::GetCollider. Never 0 for a
+    // collider made by a world, and still meaningful after the collider is destroyed.
+    uint64_t GetId() const;
     Body GetBody() const;
 
     Transform GetLocalTransform() const;

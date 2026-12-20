@@ -21,16 +21,17 @@ struct WorldContactEndEvent
     Collider Second;
 };
 
+// The visitor may be a trigger too.
 struct WorldTriggerBeginEvent
 {
-    Collider First;
-    Collider Second;
+    Collider Trigger;
+    Collider Visitor;
 };
 
 struct WorldTriggerEndEvent
 {
-    Collider First;
-    Collider Second;
+    Collider Trigger;
+    Collider Visitor;
 };
 
 struct WorldEvents

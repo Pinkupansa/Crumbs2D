@@ -20,20 +20,22 @@ struct ContactEndEvent
 
 struct TriggerBeginEvent
 {
-    Id First;
-    Id Second;
+    Id Trigger;
+    Id Visitor;
 };
 
 struct TriggerEndEvent
 {
-    Id First;
-    Id Second;
+    Id Trigger;
+    Id Visitor;
 };
 
 struct ContactRecord
 {
     ColliderPair Colliders;
     bool IsTrigger;
+    // Stored at begin: at end, a destroyed collider can no longer be asked whether it is a trigger.
+    bool FirstIsTrigger;
 };
 
 class EventReporter

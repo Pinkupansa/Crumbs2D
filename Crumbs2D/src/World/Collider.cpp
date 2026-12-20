@@ -18,6 +18,11 @@ template <typename T> const T& Collider::Value(Column<T> ColliderColumns::* colu
 
 bool Collider::IsValid() const { return m_World != nullptr && m_World->IsValid(*this); }
 
+uint64_t Collider::GetId() const
+{
+    return m_World != nullptr ? (static_cast<uint64_t>(m_Generation) << 32) | (static_cast<uint64_t>(m_Handle) + 1) : 0;
+}
+
 Body Collider::GetBody() const
 {
     const Id owner = Value(&ColliderColumns::Body);
