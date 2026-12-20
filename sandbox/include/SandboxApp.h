@@ -3,13 +3,15 @@
 #include "Crumbs2D.h"
 #include "SandboxScene.h"
 
+#include <memory>
+
 class SandboxApp
 {
 public:
-    explicit SandboxApp(Crumbs2D::Scope<SandboxScene> scene);
+    explicit SandboxApp(std::unique_ptr<SandboxScene> scene);
 
     void Run();
 
 private:
-    Crumbs2D::Scope<SandboxScene> m_Scene;
+    std::unique_ptr<SandboxScene> m_Scene;
 };

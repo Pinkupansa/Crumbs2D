@@ -3,8 +3,8 @@
 #include "RLRenderer.h"
 #include "RLWindow.h"
 #define PROFILER_IMGUI_IMPLEMENTATION
-#include "Profiler.h"
-SandboxApp::SandboxApp(Crumbs2D::Scope<SandboxScene> scene) : m_Scene(std::move(scene)) {}
+#include "Crumbs2D/Debug/Profiler.h"
+SandboxApp::SandboxApp(std::unique_ptr<SandboxScene> scene) : m_Scene(std::move(scene)) {}
 
 void SandboxApp::Run()
 {

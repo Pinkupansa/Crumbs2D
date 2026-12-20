@@ -1,6 +1,6 @@
 # ---------------------------------------------------------------------------
 # Crumbs2D : la bibliothèque de physique
-# Attendu : include/, src/, vendor/glm/
+# Attendu : Crumbs2D.h, Crumbs2D/ (API publique), src/ (interne), vendor/glm/
 # ---------------------------------------------------------------------------
 
 # glm (header-only). Si le projet parent (Oven) fournit déjà glm::glm,
@@ -20,8 +20,10 @@ file(GLOB_RECURSE CRUMBS2D_SOURCES CONFIGURE_DEPENDS
 add_library(crumbs2d ${CRUMBS2D_SOURCES})
 add_library(Crumbs2D::crumbs2d ALIAS crumbs2d)
 
+# Public: the library root, for "Crumbs2D.h" and "Crumbs2D/<Module>/<Header>.h".
+# Private: src/, for internal headers ("Collision/BroadPhase.h"), invisible to users of the library.
 target_include_directories(crumbs2d
-    PUBLIC  ${CMAKE_CURRENT_SOURCE_DIR}/include
+    PUBLIC  ${CMAKE_CURRENT_SOURCE_DIR}
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 

@@ -13,6 +13,8 @@ add_executable(Crumbs2DTests ${CRUMBS2D_TEST_SOURCES})
 target_include_directories(Crumbs2DTests SYSTEM PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/vendor/doctest
 )
+# White-box tests may include internal headers ("Collision/DynamicTree.h").
+target_include_directories(Crumbs2DTests PRIVATE ${PROJECT_SOURCE_DIR}/Crumbs2D/src)
 
 target_compile_features(Crumbs2DTests PRIVATE cxx_std_20)
 target_link_libraries(Crumbs2DTests PRIVATE Crumbs2D::crumbs2d)

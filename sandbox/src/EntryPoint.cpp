@@ -11,6 +11,6 @@
 int main()
 {
 
-    SandboxApp app(Crumbs2D::CreateScope<SolverScene>());
+    SandboxApp app(std::make_unique<SolverScene>());
     app.Run();
 }
