@@ -73,6 +73,12 @@ public:
     void SetAngularVelocity(float angularVelocity) const;
     float GetAngularVelocity() const;
 
+    void SetLinearDrag(float drag) const;
+    float GetLinearDrag() const;
+
+    void SetAngularDrag(float drag) const;
+    float GetAngularDrag() const;
+
     void SetMass(float mass) const;
     float GetMass() const;
     void SetIsStatic(bool isStatic) const;

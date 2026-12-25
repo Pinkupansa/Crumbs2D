@@ -172,9 +172,7 @@ void World::RecalculateMassData(Id body)
         const float area = Shape::ComputeArea(geometry);
         totalArea += area;
         weightedCenter +=
-            area * Transform::ApplyToPoint(
-                       collider[&ColliderColumns::LocalTransform], Shape::ComputeCenter(geometry)
-                   );
+            area * Transform::ApplyToPoint(collider[&ColliderColumns::LocalTransform], Shape::ComputeCenter(geometry));
     });
 
     row[&BodyColumns::InverseMass] = (!isStatic && mass > 0.0f) ? 1.0f / mass : 0.0f;
@@ -195,12 +193,9 @@ void World::RecalculateMassData(Id body)
         const ColliderGeometry& geometry = collider[&ColliderColumns::Geometry];
         const float colliderMass = density * Shape::ComputeArea(geometry);
         const glm::vec2 offset =
-            Transform::ApplyToPoint(
-                collider[&ColliderColumns::LocalTransform], Shape::ComputeCenter(geometry)
-            ) -
+            Transform::ApplyToPoint(collider[&ColliderColumns::LocalTransform], Shape::ComputeCenter(geometry)) -
             massCenterLocal;
-        totalInertia +=
-            density * Shape::ComputeUnitInertia(geometry) + colliderMass * glm::dot(offset, offset);
+        totalInertia += density * Shape::ComputeUnitInertia(geometry) + colliderMass * glm::dot(offset, offset);
     });
 
     row[&BodyColumns::MassCenterLocal] = massCenterLocal;
@@ -214,8 +209,7 @@ void World::RefreshColliderPlacement(RowView<ColliderColumns> collider)
     const Transform bodyTransform = {body[&BodyColumns::Position], body[&BodyColumns::Rotation]};
     const Transform worldTransform = Transform::Compose(bodyTransform, collider[&ColliderColumns::LocalTransform]);
     collider[&ColliderColumns::WorldTransform] = worldTransform;
-    collider[&ColliderColumns::AABB] =
-        Shape::RecomputeAABB(collider[&ColliderColumns::Geometry], worldTransform);
+    collider[&ColliderColumns::AABB] = Shape::RecomputeAABB(collider[&ColliderColumns::Geometry], worldTransform);
 }
 
 void World::SynchronizeColliders()
@@ -440,9 +434,8 @@ template <typename F> void World::ForEachRayHit(const Ray& ray, F&& f)
         const auto collider = std::as_const(*m_Colliders).Row(id);
         if (collider[&ColliderColumns::State] != LifeState::Active || collider[&ColliderColumns::IsTrigger])
             return;
-        const std::optional<RayHit> hit = Shape::TestRay(
-            collider[&ColliderColumns::Geometry], collider[&ColliderColumns::WorldTransform], ray
-        );
+        const std::optional<RayHit> hit =
+            Shape::TestRay(collider[&ColliderColumns::Geometry], collider[&ColliderColumns::WorldTransform], ray);
         if (hit)
             f(id, *hit);
     });

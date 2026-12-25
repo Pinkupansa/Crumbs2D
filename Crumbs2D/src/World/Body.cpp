@@ -18,16 +18,16 @@ template <typename T> const T& Body::Value(Column<T> BodyColumns::* column) cons
 bool Body::IsValid() const { return m_World != nullptr && m_World->IsValid(*this); }
 
 uint64_t Body::GetId() const
-{
-    return m_World != nullptr ? (static_cast<uint64_t>(m_Generation) << 32) | (static_cast<uint64_t>(m_Handle) + 1) : 0;
-}
+{ return m_World != nullptr ? (static_cast<uint64_t>(m_Generation) << 32) | (static_cast<uint64_t>(m_Handle) + 1) : 0; }
 
 void Body::SetPosition(glm::vec2 position) const
 { m_World->SetBodyValue<&BodyColumns::Position>({m_Handle, m_Generation}, position); }
+
 glm::vec2 Body::GetPosition() const { return Value(&BodyColumns::Position); }
 
 void Body::SetRotation(float rotation) const
 { m_World->SetBodyValue<&BodyColumns::Rotation>({m_Handle, m_Generation}, rotation); }
+
 float Body::GetRotation() const { return Value(&BodyColumns::Rotation); }
 
 Transform Body::GetTransform() const
@@ -38,11 +38,23 @@ Transform Body::GetTransform() const
 
 void Body::SetVelocity(glm::vec2 velocity) const
 { m_World->SetBodyValue<&BodyColumns::Velocity>({m_Handle, m_Generation}, velocity); }
+
 glm::vec2 Body::GetVelocity() const { return Value(&BodyColumns::Velocity); }
 
 void Body::SetAngularVelocity(float angularVelocity) const
 { m_World->SetBodyValue<&BodyColumns::AngularVelocity>({m_Handle, m_Generation}, angularVelocity); }
+
 float Body::GetAngularVelocity() const { return Value(&BodyColumns::AngularVelocity); }
+
+void Body::SetLinearDrag(float drag) const
+{ m_World->SetBodyValue<&BodyColumns::LinearDrag>({m_Handle, m_Generation}, drag); }
+
+float Body::GetLinearDrag() const { return Value(&BodyColumns::LinearDrag); }
+
+void Body::SetAngularDrag(float drag) const
+{ m_World->SetBodyValue<&BodyColumns::AngularDrag>({m_Handle, m_Generation}, drag); }
+
+float Body::GetAngularDrag() const { return Value(&BodyColumns::AngularDrag); }
 
 void Body::SetMass(float mass) const { m_World->SetBodyValue<&BodyColumns::Mass>({m_Handle, m_Generation}, mass); }
 float Body::GetMass() const { return Value(&BodyColumns::Mass); }
